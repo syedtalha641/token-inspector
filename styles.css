@@ -75,6 +75,10 @@ html, body {
 	padding: 8px;
 	resize: vertical;
 }
+.controls textarea:focus {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
 .controls .row { display: flex; gap: 8px; margin-top: 8px; }
 button {
     background: var(--accent);
@@ -84,6 +88,13 @@ button {
 	padding: 6px 10px;
 	cursor: pointer;
 	font-weight: 600;
+}
+button:focus {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+button:focus:not(:focus-visible) {
+	outline: none;
 }
 button.secondary { background: var(--btn-secondary-bg); color: var(--btn-secondary-text); }
 
@@ -112,6 +123,11 @@ button.secondary { background: var(--btn-secondary-bg); color: var(--btn-seconda
 
 details { margin-top: 6px; }
 summary { cursor: pointer; color: var(--muted); }
+summary:focus {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
 .code {
     background: var(--code-bg);
 	padding: 8px;
@@ -129,6 +145,32 @@ summary { cursor: pointer; color: var(--muted); }
     border: 1px solid var(--warning-border);
 	padding: 6px 8px;
 	border-radius: 8px;
+}
+
+footer {
+	font-size: 12px;
+	color: var(--muted);
+	text-align: center;
+	padding: 10px 0;
+}
+
+footer p {
+	margin: 4px 0;
+}
+
+footer a {
+	color: var(--accent);
+	text-decoration: none;
+}
+
+footer a:hover {
+	text-decoration: underline;
+}
+
+hr {
+	border: none;
+	border-top: 1px solid var(--border);
+	margin: 12px 0;
 }
 
 

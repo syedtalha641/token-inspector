@@ -10,26 +10,26 @@
 	<header class="header">
 		<h1>Token Inspector</h1>
 		<label class="theme-switch" title="Toggle theme">
-			<input type="checkbox" id="themeToggle" />
-			<span class="slider"></span>
+			<input type="checkbox" id="themeToggle" aria-label="Toggle between light and dark theme" />
+			<span class="slider" aria-hidden="true"></span>
 		</label>
 	</header>
-	<section class="controls">
-		<textarea id="manualToken" placeholder="Paste JWT here"></textarea>
+	<section class="controls" aria-label="Token input controls">
+		<textarea id="manualToken" placeholder="Paste JWT here" aria-label="JWT token input field"></textarea>
 		<div class="row">
-			<button id="decodeBtn">Decode</button>
-			<button id="clearBtn" class="secondary">Clear</button>
+			<button id="decodeBtn" aria-label="Decode the pasted JWT token">Decode</button>
+			<button id="clearBtn" class="secondary" aria-label="Clear all detected tokens">Clear</button>
 		</div>
 	</section>
-	<section id="summary" class="summary"></section>
-	<section id="tokenList" class="token-list"></section>
+	<section id="summary" class="summary" role="status" aria-live="polite" aria-atomic="true"></section>
+	<section id="tokenList" class="token-list" aria-label="List of detected tokens"></section>
 	<script src="popup.js" type="module"></script>
-    <footer style="font-size: 12px; color: #777; text-align: center; padding: 10px 0;">
+    <footer>
         <p>🔐 <strong>Token Inspector</strong> &nbsp;|&nbsp; A Chrome Extension for Developers</p>
         <p>
-            Built by <a href="https://newtechera.com" target="_blank" style="color: #22c55e;">Syed Talha Salman</a> • 
-            <a href="https://github.com/syedtalha641" target="_blank" style="color: #22c55e;">GitHub</a> • 
-            <a href="mailto:syedtalha641@gmail.com" style="color: #22c55e;">Contact</a>
+            Built by <a href="https://newtechera.com" target="_blank" rel="noopener noreferrer">Syed Talha Salman</a> • 
+            <a href="https://github.com/syedtalha641" target="_blank" rel="noopener noreferrer">GitHub</a> • 
+            <a href="mailto:syedtalha641@gmail.com">Contact</a>
         </p>
         <p>Version 1.0 &nbsp;|&nbsp; © 2025</p>
     </footer>

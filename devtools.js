@@ -31,34 +31,90 @@ function createTokenCard(t) {
 	const fields = t.fields || {};
 	const where = t.source + (t.url ? ` — ${new URL(t.url).hostname}` : '');
 	const expires = typeof fields.exp === 'number' ? formatTimeUntil(fields.exp) : 'N/A';
-	card.innerHTML = `
-		<div class="row space-between">
-			<strong>${where}</strong>
-		</div>
-		<div class="grid">
-			<div><span class="label">sub</span><span class="value">${fields.sub ?? ''}</span></div>
-			<div><span class="label">iss</span><span class="value">${fields.iss ?? ''}</span></div>
-			<div><span class="label">role</span><span class="value">${fields.role ?? ''}</span></div>
-			<div><span class="label">iat</span><span class="value">${fields.iat ?? ''}</span></div>
-			<div><span class="label">exp</span><span class="value">${fields.exp ?? ''}</span></div>
-			<div><span class="label">status</span><span class="value ${t.meta?.isExpired ? 'danger' : ''}">${expires}</span></div>
-		</div>
-		${t.meta?.encrypted ? '<div class="warning">Unable to extract token (encrypted JWE)</div>' : ''}
-		<details>
-			<summary>Header</summary>
-			<pre class="code">${escapeHtml(safeStringify(t.header))}</pre>
-		</details>
-		<details open>
-			<summary>Payload</summary>
-			<pre class="code">${escapeHtml(safeStringify(t.payload))}</pre>
-		</details>
-	`;
+
+	// Header row
+	const headerRow = document.createElement('div');
+	headerRow.className = 'row space-between';
+	const strong = document.createElement('strong');
+	strong.textContent = where;
+	headerRow.appendChild(strong);
+	card.appendChild(headerRow);
+
+	// Grid
+	const grid = document.createElement('div');
+	grid.className = 'grid';
+	
+	const createGridItem = (label, value, isDanger = false) => {
+		const item = document.createElement('div');
+		const labelSpan = document.createElement('span');
+		labelSpan.className = 'label';
+		labelSpan.textContent = label;
+		const valueSpan = document.createElement('span');
+		valueSpan.className = 'value' + (isDanger ? ' danger' : '');
+		valueSpan.textContent = value ?? '';
+		item.appendChild(labelSpan);
+		item.appendChild(valueSpan);
+		return item;
+	};
+
+	grid.appendChild(createGridItem('sub', fields.sub ?? ''));
+	grid.appendChild(createGridItem('iss', fields.iss ?? ''));
+	grid.appendChild(createGridItem('role', fields.role ?? ''));
+	grid.appendChild(createGridItem('iat', fields.iat ?? ''));
+	grid.appendChild(createGridItem('exp', fields.exp ?? ''));
+	grid.appendChild(createGridItem('status', expires, t.meta?.isExpired));
+	card.appendChild(grid);
+
+	// Warning
+	if (t.meta?.encrypted) {
+		const warning = document.createElement('div');
+		warning.className = 'warning';
+		warning.textContent = 'Unable to extract token (encrypted JWE)';
+		card.appendChild(warning);
+	}
+
+	// Header details
+	const headerDetails = document.createElement('details');
+	headerDetails.setAttribute('aria-label', 'Token header information');
+	const headerSummary = document.createElement('summary');
+	headerSummary.textContent = 'Header';
+	headerDetails.appendChild(headerSummary);
+	const headerPre = document.createElement('pre');
+	headerPre.className = 'code';
+	headerPre.setAttribute('role', 'textbox');
+	headerPre.setAttribute('aria-readonly', 'true');
+	headerPre.textContent = safeStringify(t.header);
+	headerDetails.appendChild(headerPre);
+	card.appendChild(headerDetails);
+
+	// Payload details
+	const payloadDetails = document.createElement('details');
+	payloadDetails.open = true;
+	payloadDetails.setAttribute('aria-label', 'Token payload information');
+	const payloadSummary = document.createElement('summary');
+	payloadSummary.textContent = 'Payload';
+	payloadDetails.appendChild(payloadSummary);
+	const payloadPre = document.createElement('pre');
+	payloadPre.className = 'code';
+	payloadPre.setAttribute('role', 'textbox');
+	payloadPre.setAttribute('aria-readonly', 'true');
+	payloadPre.textContent = safeStringify(t.payload);
+	payloadDetails.appendChild(payloadPre);
+	card.appendChild(payloadDetails);
+
 	return card;
 }
 
 async function loadTokens() {
 	return new Promise((resolve) => {
-		chrome.runtime.sendMessage({ type: 'get_tokens' }, (res) => resolve(res?.tokens || []));
+		chrome.runtime.sendMessage({ type: 'get_tokens' }, (res) => {
+			if (chrome.runtime.lastError) {
+				console.error('Error loading tokens:', chrome.runtime.lastError);
+				resolve([]);
+			} else {
+				resolve(res?.tokens || []);
+			}
+		});
 	});
 }
 
@@ -69,7 +125,9 @@ function groupByDomain(tokens) {
 		try {
 			if (t.url) domain = new URL(t.url).hostname;
 			else if (t.source === 'manual') domain = 'manual';
-		} catch (_) {}
+		} catch (err) {
+			console.error('Error parsing URL:', err);
+		}
 		if (!groups.has(domain)) groups.set(domain, []);
 		groups.get(domain).push(t);
 	}
@@ -80,13 +138,19 @@ const collapsedDomains = new Set();
 
 function render(tokens) {
 	const list = document.getElementById('tokenList');
-	list.innerHTML = '';
+	// Clear list safely
+	while (list.firstChild) {
+		list.removeChild(list.firstChild);
+	}
 	const groups = groupByDomain(tokens);
 	for (const [domain, items] of groups) {
 		const header = document.createElement('div');
 		header.className = 'row space-between';
     const btn = document.createElement('button');
     btn.className = 'secondary';
+    btn.setAttribute('type', 'button');
+    btn.setAttribute('aria-label', `Toggle ${domain} token list`);
+    btn.setAttribute('aria-expanded', !collapsedDomains.has(domain));
     const isCollapsed = collapsedDomains.has(domain);
     btn.textContent = isCollapsed ? '▶' : '▼';
     const title = document.createElement('strong');
@@ -109,7 +173,14 @@ function render(tokens) {
 
 		btn.addEventListener('click', () => {
 			if (collapsedDomains.has(domain)) collapsedDomains.delete(domain); else collapsedDomains.add(domain);
+			btn.setAttribute('aria-expanded', !collapsedDomains.has(domain));
 			render(tokens);
+		});
+		btn.addEventListener('keydown', (e) => {
+			if (e.key === 'Enter' || e.key === ' ') {
+				e.preventDefault();
+				btn.click();
+			}
 		});
 	}
 }
@@ -132,11 +203,22 @@ loadTokens().then(render);
         if (checkbox) checkbox.checked = mode === 'light';
     };
     chrome.storage.sync.get(['theme_preference'], (res) => {
-        apply(res?.theme_preference || 'dark');
+        if (chrome.runtime.lastError) {
+            console.error('Error loading theme preference:', chrome.runtime.lastError);
+            apply('dark');
+        } else {
+            apply(res?.theme_preference || 'dark');
+        }
     });
     checkbox?.addEventListener('change', () => {
         const next = checkbox.checked ? 'light' : 'dark';
-        chrome.storage.sync.set({ theme_preference: next }, () => apply(next));
+        chrome.storage.sync.set({ theme_preference: next }, () => {
+            if (chrome.runtime.lastError) {
+                console.error('Error saving theme preference:', chrome.runtime.lastError);
+            } else {
+                apply(next);
+            }
+        });
     });
 })();
 

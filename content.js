@@ -24,12 +24,16 @@ function collectFromStorage(storage, sourceName) {
 						if (typeof v === 'string' && isLikelyJwt(v)) candidates.push(v);
 					}
 				}
-			} catch (_) {}
+			} catch (err) {
+				// Ignore JSON parse errors for non-JSON values
+			}
 			for (const token of candidates) {
 				records.push({ source: sourceName, token, url: location.href, extra: { key } });
 			}
 		}
-	} catch (_) {}
+	} catch (err) {
+		console.error(`Error collecting tokens from ${sourceName}:`, err);
+	}
 	return records;
 }
 
@@ -45,20 +49,26 @@ function dedupeByToken(records) {
 }
 
 async function report() {
-	const local = collectFromStorage(window.localStorage, 'localStorage');
-	const session = collectFromStorage(window.sessionStorage, 'sessionStorage');
-	const all = dedupeByToken([...local, ...session]);
-	if (!all.length) return;
-	chrome.runtime.sendMessage({
-		type: 'report_storage_tokens',
-		records: all.map(r => ({
-			// background will rebuild token records with decode and meta
-			source: r.source,
-			token: r.token,
-			url: r.url,
-			extra: r.extra
-		}))
-	});
+	try {
+		const local = collectFromStorage(window.localStorage, 'localStorage');
+		const session = collectFromStorage(window.sessionStorage, 'sessionStorage');
+		const all = dedupeByToken([...local, ...session]);
+		if (!all.length) return;
+		chrome.runtime.sendMessage({
+			type: 'report_storage_tokens',
+			records: all.map(r => ({
+				// background will rebuild token records with decode and meta
+				source: r.source,
+				token: r.token,
+				url: r.url,
+				extra: r.extra
+			}))
+		}).catch((err) => {
+			console.error('Error sending storage tokens to background:', err);
+		});
+	} catch (err) {
+		console.error('Error in report function:', err);
+	}
 }
 
 // Initial scan after DOM is ready
@@ -79,7 +89,9 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
 		Storage.prototype.removeItem = function(key) {
 			try { origRemove.apply(this, arguments); } finally { report(); }
 		};
-	} catch (_) {}
+	} catch (err) {
+		console.error('Error patching storage methods:', err);
+	}
 })();
 
 

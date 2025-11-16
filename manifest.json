@@ -34,7 +34,10 @@
   "host_permissions": [
     "<all_urls>"
   ],
-  "devtools_page": "devtools.html"
+  "devtools_page": "devtools.html",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
 }
 
 
